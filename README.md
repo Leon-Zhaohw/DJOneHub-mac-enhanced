@@ -1,114 +1,128 @@
-# DJOneHub
+# DJOneHub · Intel Mac 实测修复版
 
-> 让大疆第一代 4G 模块成为 Mac 上长期可用的实体 SIM 终端。
+在 Intel MacBook Pro 上，把大疆第一代 4G 模块用于蜂窝上网、短信收发和双向语音通话。
 
-DJOneHub 是一个非官方开源项目。它通过模块已有 USB 接口提供短信、4G、GPS、eSIM、来电及通话控制，不修改模块固件。
+本分支基于 [rogerbush007-a11y/DJOneHub-mac-enhanced](https://github.com/rogerbush007-a11y/DJOneHub-mac-enhanced) 的 `v1.2.9`，基线提交为 `1c9c5da25ee79ebcc559b8d0c8128f541e932ca2`。2026 年 12 月 4 日在一台 Intel MacBook Pro 上完成真实 SIM 和另一部手机配合的验证。原作者提供的 Universal 包已包含 Intel 架构，本分支修正实机使用中发现的启动、日期解析和音频恢复问题。
 
-## v1.2.9：发布包与配置识别修复
+## 已验证的环境与功能
 
-修复 v1.2.8 安装包误带入旧通知 App 的问题。设置页不再显示遗留固定版本号，iPhone / iPad 连接模式入口恢复。`2CA3:4006 + 1,1,1,1,1,1,1` 会被识别为已启用完整音频接口的 DJI 配置，不再提示“不支持初始化”。
-
-## v1.2.8：通话支持恢复与运行时下载修复
-
-「设置 → 通话支持」现在同时识别原始模块配置和曾被其他工具改为旧 UAC 配置的模块。每次启用都会先备份当前 USB 配置；无法完成验证时自动恢复并显示原因，不会持续卡在初始化界面。
-
-语音运行时下载使用固定上游与 SHA-256 校验，增加 GitHub Contents API 回退和重试，以减少上游瞬时下载失败的影响。
-
-## v1.2.6：新增 iPhone / iPad 上网短信模式
-
-独立 macOS App 集中管理拨号、通话、短信、通讯录和设置；来电与短信提醒不需要网页常驻。首次在「设置 → 语音运行时」确认后，App 会从固定上游来源下载指定版本、逐项校验 SHA-256 并缓存到本机；模块重启后自动复用缓存。
-
-「设置 → 连接模式」新增 iPhone / iPad 模式：主动确认后，DJOneHub 只关闭模块 USB Audio，保留网卡、AT 和短信接口。设置会在下一次物理拔插时生效，因此可以直接把模块换接到 iPhone 或 iPad，避免系统把它当作音频输出设备。模块再次接入运行 DJOneHub 的 Mac 时，应用会自动恢复完整 USB Audio 配置并重新连接。
-
-| 功能 | 说明 |
+| 项目 | 实测情况 |
 | --- | --- |
-| 电话 | 拨号、接听、拒接、挂断、DTMF、通话记录和录音入口。 |
-| 短信 | 收发短信、验证码预览；读取后可自动清理模块存储。 |
-| 通讯录 | 可同步本机通讯录，用姓名或号码拨号、发短信。 |
-| 网络与 GPS | USB 4G、Wi-Fi 优先、4G 兜底、GPS/GNSS 状态与菜单栏提示。 |
-| iPhone / iPad 模式 | 关闭 USB Audio、保留上网和短信；下次接回 Mac 自动恢复完整模式。 |
-| 模块工具 | eUICC Profile、AT 调试、网络诊断和初始化状态。 |
+| 电脑 | Intel MacBook Pro（x86_64） |
+| 系统 | macOS 15.7.4，x86_64 |
+| 模块 | 大疆第一代 Baiwang QDC507，QDC507GLEFM21 |
+| USB 身份 | `2CA3:4006`，保留原厂 VID/PID |
+| 蜂窝数据 | 用户确认 4G 上网正常 |
+| 短信 | 接收正常，发送测试短信并由接收方确认实际送达 |
+| 电话 | 来电弹窗、接听、呼出、双向声音 |
+| 连续通话 | 同一个 App 进程内连续两通呼出，再一通呼入，用户确认三通均有双向声音 |
 
-## 界面预览
+这份记录对应一台电脑、一块模块和当天的 SIM/网络环境。其他 Intel 型号、macOS 版本、模块固件和运营商组合需要实机验证。长期运行、休眠唤醒、重插及长期反复通话尚未完成系统性验收。详见 [实测记录](docs/INTEL-MAC-VALIDATION.md)。
 
-> 以下均为真实界面截图；号码、联系人、头像、验证码和时间已遮蔽。
+## 安装
 
-### 电话
+使用文件名含 `macOS-x86_64` 的完整发行包。此分支目前保存在本地，GitHub fork 和公开 Release 地址会在发布后补充。
 
-<p align="center">
-  <img src="docs/images/v1.2.4/dial-pad-empty.png" alt="拨号界面" width="31%" />
-  <img src="docs/images/v1.2.4/call-dialing.png" alt="正在拨号" width="31%" />
-  <img src="docs/images/v1.2.4/call-active.png" alt="通话中" width="31%" />
-</p>
+1. 更新已有安装时先在 App 中“完全退出”。解压完整 ZIP，保留 `DJOneHubNotifier.app`、`djonehub`、`scripts` 和安装命令之间的目录关系。
+2. 插入已开通流量、短信和语音服务的 nano-SIM，使用支持数据传输的 USB 线连接模块。
+3. 双击 `安装 DJOneHub.command`。它安装本机后台与原生 App，并注册登录后自动启动。
+4. 打开 DJOneHub，确认 SIM 已接入、运营商已注册。首次安装的模块如尚未生成 USB 网卡，可在设置的 AT 调试中查询 `AT+QCFG="usbnet"`。该实测模块使用 `usbnet=1` 的 ECM 模式，上网模式设置和模块重启见下文。
+5. macOS 阻止打开时，先尝试运行，再前往“系统设置 → 隐私与安全性”选择“仍要打开”。本地构建使用 ad-hoc 签名，尚未经过 Apple 公证。
 
-拨号、接听、拒接、挂断、DTMF、通话记录与录音入口统一在电话页。
+安装位置为：
 
-<p align="center">
-  <img src="docs/images/v1.2.4/call-history.png" alt="通话记录" width="48%" />
-  <img src="docs/images/v1.2.4/incoming-call-notification.png" alt="来电通知" width="38%" />
-</p>
-
-### 短信与通讯录
-
-<p align="center">
-  <img src="docs/images/v1.2.4/sms-compose.png" alt="短信编辑" width="45%" />
-  <img src="docs/images/v1.2.4/contacts.png" alt="通讯录" width="45%" />
-</p>
-
-短信支持收发、验证码预览和自动清理；通讯录可同步本机联系人并用于检索。
-
-<p align="center">
-  <img src="docs/images/v1.2.4/sms-notification.png" alt="短信通知" width="44%" />
-</p>
-
-### 设置与版本
-
-<p align="center">
-  <img src="docs/images/v1.2.4/about.png" alt="关于页" width="42%" />
-</p>
-
-## 下载与平台状态
-
-| 平台 | 包 | 当前状态 |
-| --- | --- | --- |
-| macOS 13+ | `DJOneHub-macOS-universal-v1.2.9.dmg` | Apple Silicon 实机验证；包内含 arm64 + x86_64，Intel 尚未真机验证。 |
-| Windows x86-64 | `DJOneHub-Windows-amd64-v1.2.9.zip` | 内含 `DJOneHub.exe`；尚未在真实 Windows + 模块上验证。 |
-
-Windows 目前不承诺模块功能可用；它不提供 macOS 专用的 USB AT/eSIM、USB 4G 自动策略、原生通知、MapKit 或双向通话音频。
-
-## macOS 安装
-
-1. 打开 DMG，运行“安装 DJOneHub.command”。
-2. 日常直接打开 DJOneHub App；也可在安装目录运行 `djonehub start`。
-
-本地服务只监听 `127.0.0.1:7575`。首次通话时，App 会请求麦克风权限。
-
-## 通话与开源边界
-
-源码包含 macOS App、Go 后端、Windows 控制台、MaVo MIT 音频适配代码和构建脚本。
-
-Mac 双向通话仍需要模块侧语音运行时。该运行时**不随本仓库、Release、DMG 或 Windows ZIP 提供，也不会由 DJOneHub 镜像**。用户一次明确确认后，App 才会从固定上游来源获取指定版本，逐项校验 SHA-256 后保存到本机。上游文件、模块型号、固件、SIM 和运营商条件均可能影响双向语音可用性。
-
-请不要把未知来源的二进制提交到 Issue、PR 或衍生 Release。完整边界见 [OPEN_SOURCE_SCOPE.md](OPEN_SOURCE_SCOPE.md)。
-
-## 从源码构建
-
-```sh
-# macOS Universal
-scripts/package-macos-universal.sh v1.2.9
-scripts/build-dmg-universal.sh v1.2.9
-
-# Windows x86-64
-scripts/package-windows-amd64.sh v1.2.9
+```text
+~/Library/Application Support/DJOneHub/notifier/DJOneHubNotifier.app
 ```
 
-构建 macOS 包需要完整 Xcode、Go、`pkg-config` 与网络下载官方 libusb 源码。Windows 包在 Mac 上只能交叉编译，不能替代 Windows 真机验证。
+日常打开该 App。关闭主窗口后可在菜单栏继续使用。“完全退出”会停止后台服务，之后需要重新打开 App 才能接收来电提示。
 
-## 使用提醒
+### 初次配置 4G 上网
 
-- 使用蜂窝数据、短信、通话与 eSIM 前，请确认运营商协议、资费及当地法律要求。
-- GPS 默认关闭；定位信息仅在本机读取和展示。
-- 本项目不会上传 SIM、短信、联系人、录音或卡片资料。
-- 与 DJI、Quectel、运营商及 eSIM 厂商不存在隶属或授权关系。
+确认使用本 README 对应的一代 QDC507。设置页的 AT 调试可发送以下查询：
 
-许可证与第三方声明见 [LICENSE](LICENSE)、[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 [OPEN_SOURCE_SCOPE.md](OPEN_SOURCE_SCOPE.md)。
+```text
+AT+QCFG="usbnet"
+```
+
+若仍为原厂模式 0，可在 AT 调试逐条执行以下配置和重启命令，等待模块重新枚举：
+
+```text
+AT+QCFG="usbnet",1
+AT+CFUN=1,1
+```
+
+SIM 应已开通数据服务，APN 应适合当前运营商。随后在系统网络设置检查 Baiwang 网卡和 DHCP 地址。模块重启会短暂中断其蜂窝连接。实测中使用 Wi-Fi 保持电脑联网，单独验证模块蜂窝出口。项目的“检查 4G 出口”检查默认路由，其结果还需结合真实网页访问确认。
+
+### 短信
+
+在短信页撰写新信息，填入完整国际格式号码，例如中国大陆手机使用 `+86` 加 11 位手机号，中间不加空格。点击发送后，等待结果。
+
+本分支把 App 短信请求超时从 8 秒提高到 65 秒，覆盖后台单段短信最长 45 秒的等待。多段长短信的耗时仍可能超过该窗口，需核对收件方后再重试，避免重复发送。
+
+模块返回 `sent=true` 只代表提交成功，实际送达应由接收方确认。本次测试已完成接收方确认。后台默认关闭“读取后自动清理模块短信”，可在短信页自行开启。
+
+### 首次启用双向语音
+
+接通电话和传输声音是两条不同链路。设置显示“语音运行时已就绪”表示本机已下载组件，还需要模块侧 ADB、USB Audio、语音驱动和 Mac 麦克风/扬声器共同工作。
+
+1. 在设置的“语音运行时”确认下载。App 从固定 MaVo 提交下载并校验组件。
+2. 若模块已经具备 ADB/UAC，先直接进行通话测试。原厂组合末尾两位为 `0,0` 时，阅读下面的授权说明，再在发行包目录执行：
+
+```sh
+python3 scripts/enable-qdc507-voice.py --authorize-adb
+```
+
+辅助脚本面向本次验证的 QDC507 原厂 USB 身份。脚本检查当前无通话，先把 USB/网络/IMS/VoLTE 配置备份到本机，再使用旧式 `QADBKEY` 挑战完成授权，保留 `2CA3:4006` 和已有数据接口，只开启 ADB 与 USB Audio。授权密码仅在本机内存中生成和使用。
+
+**这一步会持久授权模块 ADB 调试。配置备份能用于恢复 USB 设置，无法保证撤销 ADB 授权。模块重启期间网络会中断。请在理解这项变更后执行。**
+
+3. 等待模块重新连接，确认设置中的 USB 配置末尾两个功能位均为 `1`。首次可能需要十几至几十秒。
+4. 允许 App 使用麦克风。系统默认输入/输出选择 MacBook Pro 麦克风和扬声器，避免把模块自身的 AC/AS 设备当作电脑默认音频。
+5. 首次通话会经 ADB 将已校验的运行时部署到模块临时目录，并建立语音路由。接通后等待数秒，再让双方讲话。
+6. 连续测试两通呼出和一通呼入，分别确认双方有声音。
+
+脚本会对不匹配的 USB 配置停止操作，请保留提示并检查实际模块身份。IMS/VoLTE、SIM 套餐与运营商兼容性仍是语音的前提。本次实测初始化前 `IMS=1,1`、`volte/disable=0` 已满足，辅助脚本保留这些值。模块内核需匹配上游语音运行时所要求的 `3.18.44`。
+
+## 本分支的改动
+
+- USB 启动探测使用现有的 12 秒超时保护，避免主服务卡在启动前。
+- QDC507 AT 探测限定在 interface 2/3，避开诊断和数据接口。
+- libusb 传输超时至少为 1 ms，避免不足 1 ms 被截断成无限等待。
+- 接收完整秒与带小数秒的 ISO 8601 时间，修复来电记录解析失败引发的 App 重启后台循环。
+- 延长短信提交请求超时，默认保留模块短信。
+- 连接 Mac 音频桥的运行错误回调，清除失败会话标记以允许自动重连，并记录启动/失败信息。
+- 提供经过本机实际执行的 QDC507 ADB/USB Audio 初始化辅助脚本、Intel 构建入口和使用说明。
+
+文件级变更和技术边界见 [变更说明](docs/INTEL-MAC-CHANGES.md)。[原版 README](docs/UPSTREAM-README-v1.2.9.md) 保留供参考。
+
+## 故障排查
+
+| 现象 | 检查顺序 |
+| --- | --- |
+| 无法连接服务器 | 检查本机 `127.0.0.1:7575/api/health` 与后台日志，重新打开 App。该服务由本机后台提供 |
+| 来电有回铃，Mac 无提示 | 保持 App 运行，查看 `call started ... incoming` 和后续是否出现后台重启。时间解析修复覆盖了本次遇到的问题 |
+| 能收短信，发不出去 | 收件号码使用完整国际格式，记录实际错误，核对短信中心/套餐/运营商与收件方 |
+| 通话接通无声 | 检查 ADB 和 AC/AS 接口是否存在、麦克风权限、默认音频设备、`notifier.log` 的 `audio` 错误与模块语音路由状态 |
+| 挂断后语音状态变为未启动 | 语音路由按通话生命周期启停，下一通接通后应重新启动。单凭空闲时 `ready=false` 无法判断授权丢失 |
+| 换卡后表现不同 | 重新核对 SIM 服务、IMS/VoLTE 和运营商配置 |
+
+日志目录为 `~/Library/Logs/DJOneHub/`。本机配置与模块备份目录为 `~/Library/Application Support/DJOneHub/`。日志和备份可能包含号码、短信与 SIM 标识，分享前先脱敏。
+
+## 从源码构建 Intel 安装包
+
+需要 Intel Mac、完整 Xcode（本次使用 Swift 6.2.3）、Go 1.26.3 或更新的兼容版本、系统 `make`、`curl`、Python 3，以及可以下载 Go 依赖和 libusb 源码的网络。
+
+```sh
+./scripts/build-intel.sh
+```
+
+输出位于 `dist/`，包括带完整目录结构的 ZIP 和 SHA-256。2026-12-04 已在实测机上从保存后的源码完整运行该脚本，通过编译、App 自检、签名与动态库路径检查。构建脚本仅生成 `x86_64` 包。在本次实测机上，签名采用 ad-hoc；首次打开可能需要系统确认。
+
+## 来源与许可证
+
+本分支继续遵循上游的 PolyForm Noncommercial 1.0.0，仅允许许可证定义的非商业用途。保留原始版权、Required Notice 和各第三方许可证。MaVo 主机端代码、libusb 等组件分别遵循其自己的许可。
+
+模块侧语音运行时从固定上游获取，本仓库及发行包不包含 `.ko` 和 `.armv7` 文件。初始化辅助脚本参考了 [DJOneHubNative 的 QDC507 研究](https://github.com/cr-zhichen/DJOneHubNative/blob/v1.1.2/docs/MODULE_RESEARCH.md)，使用系统 OpenSSL 完成旧式授权计算。该参考项目提及的 QADBKEY 兼容资料来源保留在第三方说明中。
+
+Required Notice: Copyright iniwex5 (https://github.com/iniwex5/vohive)
