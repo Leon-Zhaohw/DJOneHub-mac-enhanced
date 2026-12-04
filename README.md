@@ -21,7 +21,12 @@
 
 ## 安装
 
-使用文件名含 `macOS-x86_64` 的完整发行包。此分支目前保存在本地，GitHub fork 和公开 Release 地址会在发布后补充。
+从 [本 fork 的发行页](https://github.com/Leon-Zhaohw/DJOneHub-mac-enhanced/releases/tag/v1.2.9-intel.20261204) 下载文件名含 `macOS-x86_64` 的完整 ZIP，及对应的 `.sha256` 校验文件。
+
+- 优先选择带 `-tested` 后缀的 ZIP：核心 App、后台和 libusb 与当天通过真实通话测试的安装逐字节一致。
+- 不带 `-tested` 后缀的 ZIP 为同一业务源码的重新构建包，已通过自检、架构及签名结构检查，未另做一轮硬件听音测试。
+
+源码和使用说明位于 [Intel 修复分支](https://github.com/Leon-Zhaohw/DJOneHub-mac-enhanced/tree/intel-macos-compat-20261204)。
 
 1. 更新已有安装时先在 App 中“完全退出”。解压完整 ZIP，保留 `DJOneHubNotifier.app`、`djonehub`、`scripts` 和安装命令之间的目录关系。
 2. 插入已开通流量、短信和语音服务的 nano-SIM，使用支持数据传输的 USB 线连接模块。
