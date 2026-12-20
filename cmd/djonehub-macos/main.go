@@ -309,6 +309,16 @@ func main() {
 		return
 	}
 
+	// 若已有实例正在运行（控制面板端口已被监听），直接打开它的界面并退出。
+	// 否则新实例会尝试抢占 COM 串口，失败后以 windowsgui 模式静默崩溃，
+	// 用户双击快捷方式时表现为"点了没反应"。
+	if conn, err := net.DialTimeout("tcp", listen, 500*time.Millisecond); err == nil {
+		_ = conn.Close()
+		openControlPanelSync("http://" + listen)
+		log.Printf("existing DJOneHub instance detected; opened its control panel and exiting")
+		return
+	}
+
 	if strings.TrimSpace(port) == "" {
 		var err error
 		port, err = discoverATPort()
@@ -388,7 +398,14 @@ func main() {
 	}
 	manager.SetSMSCallback(instance.recordSMS)
 	if err := manager.Start(); err != nil {
-		log.Fatalf("open modem on %s: %v", port, err)
+		// 串口被占用通常意味着已有实例在跑：打开它的界面后优雅退出，而不是崩溃。
+		if platformOpenExistingUI("http://" + listen) {
+			openControlPanelSync("http://" + listen)
+			log.Printf("COM port %s in use by another instance; opened its control panel", port)
+			return
+		}
+		log.Printf("open modem on %s: %v", port, err)
+		return
 	}
 	defer manager.Stop()
 
@@ -1152,7 +1169,7 @@ func (a *app) platformInfo(w http.ResponseWriter, _ *http.Request) {
 		"version":               "1.2.4",
 		"os":                    runtime.GOOS,
 		"web_console":           runtime.GOOS == "windows" || a.webConsole,
-		"call_audio":            runtime.GOOS == "darwin",
+		"call_audio":            runtime.GOOS == "darwin" || runtime.GOOS == "windows",
 		"direct_usb_at":         runtime.GOOS == "darwin",
 		"esim_full":             runtime.GOOS == "darwin",
 		"network_policy_native": runtime.GOOS == "darwin",
@@ -2735,6 +2752,9 @@ func parsePDPAddresses(resp string) []string {
 }
 
 func discoverMacNetworkInterfaces() []macNetInterface {
+	if runtime.GOOS != "darwin" {
+		return nil
+	}
 	out, err := exec.Command("ifconfig").Output()
 	if err != nil {
 		return nil
@@ -2782,6 +2802,9 @@ func discoverMacNetworkInterfaces() []macNetInterface {
 }
 
 func discoverMacDefaultRoute() macDefaultRoute {
+	if runtime.GOOS != "darwin" {
+		return macDefaultRoute{}
+	}
 	out, err := exec.Command("route", "-n", "get", "default").Output()
 	if err != nil {
 		return macDefaultRoute{}
@@ -2868,6 +2891,9 @@ func isUsableUSBTrafficInterface(item macNetInterface) bool {
 }
 
 func discoverMacInterfaceCounters() (map[string]networkByteCounters, error) {
+	if runtime.GOOS != "darwin" {
+		return nil, errors.New("macOS-only interface counters")
+	}
 	out, err := exec.Command("netstat", "-ibn").Output()
 	if err != nil {
 		return nil, err

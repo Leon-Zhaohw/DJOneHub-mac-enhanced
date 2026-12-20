@@ -8,6 +8,10 @@ replace github.com/damonto/uicc-go => ./third_party/uicc-go
 
 replace github.com/iniwex5/quectel-qmi-go => ./third_party/quectel-qmi-go
 
+replace github.com/moutend/go-wca => ./third_party/go-wca
+
+replace github.com/go-ole/go-ole => ./third_party/go-ole
+
 replace github.com/lestrrat-go/strftime => ./third_party/strftime
 
 replace github.com/pkg/errors => ./third_party/pkg-errors
@@ -21,8 +25,10 @@ replace go.uber.org/multierr => ./third_party/multierr
 require (
 	github.com/damonto/euicc-go v1.1.3-0.20260628013808-8d873a2dfc98
 	github.com/damonto/uicc-go v0.0.0-20260629073618-7ddada6bb13e
+	github.com/go-ole/go-ole v1.2.6
 	github.com/iniwex5/quectel-qmi-go v0.6.0
 	github.com/lestrrat-go/file-rotatelogs v2.4.0+incompatible
+	github.com/moutend/go-wca v0.3.0
 	github.com/spf13/viper v1.21.0
 	github.com/warthog618/sms v0.3.0
 	go.bug.st/serial v1.6.4

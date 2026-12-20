@@ -63,6 +63,18 @@ func platformOpenExistingUI(url string) bool {
 	return true
 }
 
+// openControlPanelSync 同步打开控制面板并短暂等待，供"复用已有实例后立即退出"的路径使用。
+// openPlatformUI 是异步的（内部 go func），若在它返回后立刻退出进程，goroutine 来不及启动浏览器。
+func openControlPanelSync(url string) {
+	if startEdgeApp(url) {
+		return
+	}
+	if err := exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", url).Start(); err != nil {
+		log.Printf("open desktop UI: %v", err)
+	}
+	time.Sleep(700 * time.Millisecond)
+}
+
 func startEdgeApp(url string) bool {
 	var candidates []string
 	for _, base := range []string{os.Getenv("PROGRAMFILES(X86)"), os.Getenv("PROGRAMFILES"), os.Getenv("LOCALAPPDATA")} {

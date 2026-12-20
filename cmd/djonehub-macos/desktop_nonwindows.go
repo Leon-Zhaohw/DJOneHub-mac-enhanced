@@ -6,4 +6,6 @@ func initPlatformRuntime() func() { return func() {} }
 
 func openPlatformUI(string) {}
 
+func openControlPanelSync(string) {}
+
 func platformOpenExistingUI(string) bool { return false }
